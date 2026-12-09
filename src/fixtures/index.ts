@@ -33,7 +33,6 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures need the object pattern
   ctx: async ({}, use) => {
     await use({ products: [] });
   },
