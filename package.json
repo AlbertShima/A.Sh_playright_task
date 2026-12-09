@@ -1,0 +1,28 @@
+{
+  "name": "a-sh-playwright-task",
+  "version": "1.0.0",
+  "description": "Playwright + Cucumber (playwright-bdd) test automation framework",
+  "private": true,
+  "scripts": {
+    "bddgen": "bddgen",
+    "test": "bddgen && playwright test",
+    "test:headed": "bddgen && playwright test --headed",
+    "test:headless": "bddgen && playwright test",
+    "test:debug": "bddgen && playwright test --debug",
+    "test:ui": "bddgen && playwright test --ui",
+    "test:demo": "bddgen && cross-env tst_env=demo playwright test",
+    "test:qa": "bddgen && cross-env tst_env=qa playwright test",
+    "test:workflows": "cross-env FEATURES_PATH=playwright/tests/workflows/*.feature bddgen && cross-env FEATURES_PATH=playwright/tests/workflows/*.feature playwright test",
+    "test:smoke": "bddgen && playwright test --grep @smoke",
+    "test:tag": "bddgen && playwright test --grep",
+    "report": "playwright show-report",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^22.7.4",
+    "cross-env": "^10.1.0",
+    "playwright-bdd": "^8.5.1",
+    "typescript": "^5.6.3"
+  }
+}
