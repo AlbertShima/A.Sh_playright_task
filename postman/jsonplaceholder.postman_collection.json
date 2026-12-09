@@ -1,0 +1,204 @@
+{
+  "info": {
+    "name": "JSONPlaceholder - users and posts",
+    "description": "QA test task, Part 2. Run in order: 1) users 2) posts of the selected user 3) missing post.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// ---- Shared logic for every request (collection level) ----",
+          "// Each request declares what it expects in its pre-request script:",
+          "//   pm.variables.set('expectedStatus', 200); pm.variables.set('itemSchema', 'post' | 'user' | '');",
+          "const nonEmpty = { type: 'string', minLength: 1 };",
+          "const schemas = {",
+          "    user: {",
+          "        type: 'object',",
+          "        required: ['id', 'name', 'username', 'email'],",
+          "        properties: {",
+          "            id: { type: 'integer', minimum: 1 },",
+          "            name: nonEmpty,",
+          "            username: nonEmpty,",
+          "            email: { type: 'string', pattern: '^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$' }",
+          "        }",
+          "    },",
+          "    post: {",
+          "        type: 'object',",
+          "        required: ['id', 'userId', 'title', 'body'],",
+          "        properties: {",
+          "            id: { type: 'integer', minimum: 1 },",
+          "            userId: { type: 'integer', minimum: 1 },",
+          "            title: nonEmpty,",
+          "            body: nonEmpty",
+          "        }",
+          "    }",
+          "};",
+          "",
+          "const expectedStatus = Number(pm.variables.get('expectedStatus'));",
+          "pm.test('Status code is ' + expectedStatus, function () {",
+          "    pm.response.to.have.status(expectedStatus);",
+          "});",
+          "",
+          "const schemaName = pm.variables.get('itemSchema');",
+          "if (schemaName) {",
+          "    pm.test('Every item in the array matches the \"' + schemaName + '\" schema', function () {",
+          "        pm.response.to.have.jsonSchema({ type: 'array', minItems: 1, items: schemas[schemaName] });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "missingPostId",
+      "value": "999999"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get users",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 200);",
+              "pm.variables.set('itemSchema', 'user');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const users = pm.response.json();",
+              "pm.test('Response contains users', function () {",
+              "    pm.expect(users).to.be.an('array').that.is.not.empty;",
+              "});",
+              "// Pick a random user so different runs cover different users; the choice is logged.",
+              "const user = users[Math.floor(Math.random() * users.length)];",
+              "pm.collectionVariables.set('userId', user.id);",
+              "console.log('Selected userId = ' + user.id + ' (' + user.name + ')');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Gets all users and stores one id in the collection variable userId.",
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Get posts of the selected user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 200);",
+              "pm.variables.set('itemSchema', 'post');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const userId = Number(pm.collectionVariables.get('userId'));",
+              "const posts = pm.response.json();",
+              "pm.test('Every returned post belongs to user ' + userId, function () {",
+              "    pm.expect(posts).to.be.an('array').that.is.not.empty;",
+              "    posts.forEach(function (post) {",
+              "        pm.expect(post.userId, 'post ' + post.id).to.eql(userId);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Posts filtered by the userId selected in request 1.",
+        "url": {
+          "raw": "{{baseUrl}}/posts?userId={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts"
+          ],
+          "query": [
+            {
+              "key": "userId",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Get a post that does not exist",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 404);",
+              "pm.variables.set('itemSchema', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Body of the missing post is empty', function () {",
+              "    pm.expect(pm.response.json()).to.eql({});",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "missingPostId is a collection variable (999999) that is far above the 100 posts the service has.",
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{missingPostId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{missingPostId}}"
+          ]
+        }
+      }
+    }
+  ]
+}

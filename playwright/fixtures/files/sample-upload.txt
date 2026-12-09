@@ -1,2 +1,0 @@
-Sample file for upload steps.
-Put the files your test needs to import in this folder.

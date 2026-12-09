@@ -1,45 +1,34 @@
 import { defineConfig, devices } from "@playwright/test";
-import { cucumberReporter, defineBddConfig } from "playwright-bdd";
-import { config } from "./playwright/config/config";
-
-// Run only some features: FEATURES_PATH=playwright/tests/workflows/*.feature
-const featuresPath = process.env.FEATURES_PATH || "playwright/tests/**/*.feature";
-
-const testDir = defineBddConfig({
-  features: featuresPath,
-  // fixtures.ts must be included so playwright-bdd uses our custom `test`
-  steps: ["playwright/support/step_definitions/*.ts", "playwright/fixtures/fixtures.ts"],
-});
+import { env } from "./src/config/env";
 
 export default defineConfig({
-  timeout: 2 * 60 * 1000, // 2 minutes per scenario
-  testDir,
-  fullyParallel: false,
+  testDir: "./tests",
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
-
-  reporter: [
-    ["list"],
-    ["html", { open: "never" }],
-    cucumberReporter("json", { outputFile: "cucumber-report/report.json" }),
-    cucumberReporter("html", { outputFile: "cucumber-report/index.html" }),
-  ],
-
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: config.baseUrl,
-    actionTimeout: 10_000, // 10 seconds per action
-    navigationTimeout: 30_000,
-    trace: "on-first-retry",
-    ignoreHTTPSErrors: true,
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    actionTimeout: 10_000,
   },
-
   projects: [
+    // Logs in once per user and saves storageState to .auth/<user>.json
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } },
+      name: "setup",
+      testMatch: /.*\.setup\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: env.uiBaseUrl },
+    },
+    {
+      name: "ui",
+      testDir: "./tests/ui",
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Chrome"], baseURL: env.uiBaseUrl },
+    },
+    // API tests need no browser and no login
+    {
+      name: "api",
+      testDir: "./tests/api",
     },
   ],
 });

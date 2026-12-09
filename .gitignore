@@ -1,10 +1,7 @@
 node_modules/
-.features-gen/
 test-results/
 playwright-report/
 blob-report/
-cucumber-report/
-allure-results/
-allure-report/
-playwright/.cache/
+.auth/
 .env
+newman/

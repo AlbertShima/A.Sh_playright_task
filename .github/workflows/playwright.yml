@@ -1,4 +1,4 @@
-name: Playwright BDD tests
+name: Tests
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  playwright:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,14 +17,20 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: npm test
-        env:
-          tst_env: demo
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npx playwright test
+      - name: Publish HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
         with:
-          name: reports
-          path: |
-            playwright-report/
-            cucumber-report/
-          retention-days: 7
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  postman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes newman run postman/jsonplaceholder.postman_collection.json -e postman/jsonplaceholder.postman_environment.json

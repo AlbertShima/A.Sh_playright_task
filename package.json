@@ -1,28 +1,23 @@
 {
   "name": "a-sh-playwright-task",
   "version": "1.0.0",
-  "description": "Playwright + Cucumber (playwright-bdd) test automation framework",
+  "description": "QA Automation test task: Playwright + TypeScript (UI saucedemo, API jsonplaceholder), Postman, SQL",
   "private": true,
   "scripts": {
-    "bddgen": "bddgen",
-    "test": "bddgen && playwright test",
-    "test:headed": "bddgen && playwright test --headed",
-    "test:headless": "bddgen && playwright test",
-    "test:debug": "bddgen && playwright test --debug",
-    "test:ui": "bddgen && playwright test --ui",
-    "test:demo": "bddgen && cross-env tst_env=demo playwright test",
-    "test:qa": "bddgen && cross-env tst_env=qa playwright test",
-    "test:workflows": "cross-env FEATURES_PATH=playwright/tests/workflows/*.feature bddgen && cross-env FEATURES_PATH=playwright/tests/workflows/*.feature playwright test",
-    "test:smoke": "bddgen && playwright test --grep @smoke",
-    "test:tag": "bddgen && playwright test --grep",
+    "test": "playwright test",
+    "test:ui": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:debug": "playwright test --ui",
     "report": "playwright show-report",
-    "install:browsers": "playwright install chromium"
+    "postman": "npx newman run postman/jsonplaceholder.postman_collection.json -e postman/jsonplaceholder.postman_environment.json",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
     "@types/node": "^22.7.4",
-    "cross-env": "^10.1.0",
-    "playwright-bdd": "8.5.1",
+    "ajv": "^8.17.1",
     "typescript": "^5.6.3"
   }
 }
