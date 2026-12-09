@@ -1,8 +1,8 @@
-# QA Automation Test Task: Playwright + TypeScript
+# QA Automation Test Task: Playwright + TypeScript + Cucumber (playwright-bdd)
 
 | Part | Where |
 |---|---|
-| 1. Automation framework (UI: saucedemo, API: jsonplaceholder) | `src/`, `tests/` |
+| 1. Automation framework (UI: saucedemo, API: jsonplaceholder) | `tests/features/` (Gherkin), `src/` |
 | 2. Postman collection + environment | `postman/` |
 | 3. SQL queries | `sql/queries.sql` |
 
@@ -14,14 +14,17 @@ Requires Node.js 20 or 22 (LTS).
 npm install
 npx playwright install chromium
 
-npx playwright test                         # full suite (setup + ui + api)
-npm run test:ui                             # UI only
-npm run test:api                            # API only
-npm run test:smoke                          # tests tagged @smoke
-npx playwright test tests/api/posts.spec.ts # one file
-npx playwright test -g "users/1"            # one test, by title
-npx playwright test --ui                    # interactive UI mode
+npm test                                    # full suite: bddgen + setup + ui + api
+npm run test:ui                             # UI scenarios only
+npm run test:api                            # API scenarios only
+npm run test:smoke                          # scenarios tagged @smoke
+npx bddgen && npx playwright test --grep @POSTS-001   # one feature (by tag)
+npx bddgen && npx playwright test -g "unknown user"   # one scenario (by title)
+npm run test:debug                          # Playwright UI mode
 ```
+
+`npx bddgen` turns the `.feature` files into Playwright tests in `.features-gen/` (git-ignored). The npm scripts run it for you.
+Run it again after you change a `.feature` file.
 
 Configuration comes from environment variables. Defaults are in `.env.example`.
 To override them, copy it to `.env` (git-ignored) or set real env vars (e.g. CI secrets), which take priority.
@@ -40,29 +43,31 @@ or from the command line: `npm run postman` (uses newman).
 ## Structure
 
 ```
-src/
-  config/env.ts        base URLs, credentials, tax rate from env vars (+ path of the saved login state)
-  pages/               page objects: all selectors live here
-  api/                 typed API clients (BaseClient -> UsersClient, PostsClient), models, JSON schemas, ajv validator
-  fixtures/index.ts    custom test: wires page objects and API clients into tests, picks the logged-in user
-  data/factories.ts    test data builders (customer, post)
-  utils/money.ts       price parsing, money in integer cents
 tests/
-  setup/auth.setup.ts  "setup" project: logs in once per user, saves storageState to .auth/
-  ui/                  "ui" project (depends on setup)
-  api/                 "api" project (no browser)
+  features/ui/*.feature    Gherkin scenarios (steps written as: Step "1.1" : ...)
+  features/api/*.feature
+  setup/auth.setup.ts      "setup" project: logs in once per user, saves storageState to .auth/
+src/
+  steps/ui, steps/api      step definitions: thin, they only call page objects / API clients
+  pages/                   page objects: all selectors live here
+  api/                     typed API clients (BaseClient -> UsersClient, PostsClient), models, JSON schemas, ajv validator
+  fixtures/index.ts        custom test: wires page objects, API clients and per-scenario context; exports Given/When/Then
+  config/env.ts            base URLs, credentials, tax rate from env vars
+  data/factories.ts        test data builders (customer, post)
+  utils/money.ts           price parsing, money in integer cents
 ```
 
 ## Design decisions
 
-- **Layers:** tests only describe behaviour. Selectors are in page objects, HTTP is in typed clients, and wiring is in fixtures. A UI change or API change is fixed in one place.
-- **Authentication:** a `setup` project logs in once per user and saves `storageState`. UI tests open the inventory page already logged in. A `sauceUser` fixture option (`test.use({ sauceUser: "problem" })`) chooses which saved session a test uses.
-- **Isolation:** every test gets its own browser context and its own data, and tests do not share state, so `fullyParallel` is on. The expected totals are computed from the prices the test reads in the catalogue, in integer cents, so there are no hardcoded prices and no float rounding errors.
-- **problem_user (known defect):** the same test runs with `test.fail()` and a `known-defect` annotation. The report shows it as an expected failure, so it doesn't hide other regressions and the suite stays green. If the bug is fixed, the test "unexpectedly passes" and turns red, which forces someone to remove the marker. I didn't use `test.skip`, because a skipped test runs nothing and would never tell us the bug was fixed (or got worse).
-- **Non-persisting POST:** jsonplaceholder returns `201` and a new id (101), but it stores nothing, so `GET /posts/101` returns `404`. The test checks the create contract in full (status, schema, payload echoed back). For the read-back step it asserts the observed `404`, with an annotation and a comment showing the real assertion (`200` + same fields). A separate test proves the read path works on an existing post. Asserting `200` on the read-back would only test our assumptions, not the service.
+- **Cucumber (playwright-bdd) on top of Playwright Test:** scenarios are readable by non-developers and match the `Step "x.y" :` style my current team uses. playwright-bdd generates real Playwright tests, so fixtures, parallel runs, storageState, traces and the HTML report all work as usual. Step definitions stay thin.
+- **Layers:** feature files only describe behaviour. Selectors are in page objects, HTTP is in typed clients, and wiring is in fixtures. A UI change or API change is fixed in one place.
+- **Authentication:** a `setup` project logs in once per user and saves `storageState`. UI scenarios open the inventory page already logged in. The `@problem_user` tag selects the saved session through a fixture, and no scenario contains a login step.
+- **Isolation:** every scenario gets its own browser context, its own data and its own `ctx` object for sharing values between steps, so nothing leaks between scenarios, so `fullyParallel` is on. The expected totals are computed from the prices the test reads in the catalogue, in integer cents, so there are no hardcoded prices and no float rounding errors.
+- **problem_user (known defect):** it is the same Scenario Outline, with a second Examples block tagged `@fail` (playwright-bdd maps that tag to `test.fail()`) and a comment that explains the defect. The report shows it as an expected failure, so it doesn't hide other regressions and the suite stays green. If the bug is fixed, the test "unexpectedly passes" and turns red, which forces someone to remove the marker. I didn't use `test.skip`, because a skipped test runs nothing and would never tell us the bug was fixed (or got worse).
+- **Non-persisting POST:** jsonplaceholder returns `201` and a new id (101), but it stores nothing, so `GET /posts/101` returns `404`. The test checks the create contract in full (status, schema, payload echoed back). For the read-back step it asserts the observed `404`. The feature file has a comment with the real assertion (`200` + same fields) and the tag `@service-limitation`. A separate scenario proves the read path works on an existing post. Asserting `200` on the read-back would only test our assumptions, not the service.
 - **Contract:** responses are validated against a JSON Schema with ajv, and all errors are reported at once. Extra fields are allowed (tolerant reader), so adding a field is not a breaking change, but removing or retyping one is.
 - **Deliberately skipped:** cross-browser projects (Chromium is enough to show the design), a cart pre-filled through `localStorage`, and data-driven login tests. Saucedemo's tax rate isn't shown anywhere, so it is configuration (`SAUCE_TAX_RATE`).
-- **At 500 tests and 5 engineers:** split the fixtures per domain and combine them with `mergeTests`. Add a lint rule that forbids `page.locator` in `tests/`. Generate API types and schemas from an OpenAPI spec. Run sharded in CI with a merged blob report. Track known defects with real ticket ids in annotations. Add per-environment config files and code owners per area.
+- **At 500 tests and 5 engineers:** split the fixtures and steps per domain and combine them with `mergeTests`. Keep a shared step library with review rules, to avoid near-duplicate steps. Add a lint rule that forbids selectors in step files. Generate API types and schemas from an OpenAPI spec. Run sharded in CI with a merged blob report. Track known defects with real ticket ids in annotations. Add per-environment config files and code owners per area.
 
 ## Assumptions
 

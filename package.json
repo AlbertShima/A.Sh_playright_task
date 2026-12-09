@@ -1,15 +1,17 @@
 {
   "name": "a-sh-playwright-task",
   "version": "1.0.0",
-  "description": "QA Automation test task: Playwright + TypeScript (UI saucedemo, API jsonplaceholder), Postman, SQL",
+  "description": "QA Automation test task: Playwright + TypeScript + Cucumber (playwright-bdd); UI saucedemo, API jsonplaceholder; Postman; SQL",
   "private": true,
   "scripts": {
-    "test": "playwright test",
-    "test:ui": "playwright test --project=ui",
-    "test:api": "playwright test --project=api",
-    "test:smoke": "playwright test --grep @smoke",
-    "test:regression": "playwright test --grep @regression",
-    "test:debug": "playwright test --ui",
+    "bddgen": "bddgen",
+    "test": "bddgen && playwright test",
+    "test:ui": "bddgen && playwright test --project=ui",
+    "test:api": "bddgen && playwright test --project=api",
+    "test:smoke": "bddgen && playwright test --grep @smoke",
+    "test:regression": "bddgen && playwright test --grep @regression",
+    "test:headed": "bddgen && playwright test --headed",
+    "test:debug": "bddgen && playwright test --ui",
     "report": "playwright show-report",
     "postman": "npx newman run postman/jsonplaceholder.postman_collection.json -e postman/jsonplaceholder.postman_environment.json",
     "typecheck": "tsc --noEmit"
@@ -18,6 +20,7 @@
     "@playwright/test": "1.60.0",
     "@types/node": "^22.7.4",
     "ajv": "^8.17.1",
+    "playwright-bdd": "8.5.1",
     "typescript": "^5.6.3"
   }
 }
