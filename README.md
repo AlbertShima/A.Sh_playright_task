@@ -8,7 +8,7 @@
 
 ## Install and run
 
-Requires Node.js 20 or 22 (LTS).
+Requires Node.js 20 or 22 (LTS). The commands work in bash, cmd and PowerShell. Arguments after `--` go to `playwright test`.
 
 ```bash
 npm install
@@ -18,8 +18,8 @@ npm test                                    # full suite: bddgen + setup + ui + 
 npm run test:ui                             # UI scenarios only
 npm run test:api                            # API scenarios only
 npm run test:smoke                          # scenarios tagged @smoke
-npx bddgen && npx playwright test --grep @POSTS-001   # one feature (by tag)
-npx bddgen && npx playwright test -g "unknown user"   # one scenario (by title)
+npm test -- --grep @POSTS-001               # one feature (by its tag)
+npm test -- -g "unknown user"               # one scenario (by title)
 npm run test:debug                          # Playwright UI mode
 ```
 
