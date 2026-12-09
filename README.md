@@ -61,7 +61,7 @@ src/
 
 - **Cucumber (playwright-bdd) on top of Playwright Test:** scenarios are readable by non-developers and match the `Step "x.y" :` style my current team uses. playwright-bdd generates real Playwright tests, so fixtures, parallel runs, storageState, traces and the HTML report all work as usual. Step definitions stay thin.
 - **Layers:** feature files only describe behaviour. Selectors are in page objects, HTTP is in typed clients, and wiring is in fixtures. A UI change or API change is fixed in one place.
-- **Authentication:** a `setup` project logs in once per user and saves `storageState`. UI scenarios open the inventory page already logged in. The `@problem_user` tag selects the saved session through a fixture, and no scenario contains a login step.
+- **Authentication:** a `setup` project fills in the login form once per user and saves `storageState` to `.auth/<user>.json`. In a scenario, `I login : as "<user>" user` takes the user from the Examples table and loads that user's saved session (`src/pages/Session.ts`). No credentials are typed inside a scenario, and the step still reads like a normal login.
 - **Isolation:** every scenario gets its own browser context, its own data and its own `ctx` object for sharing values between steps, so nothing leaks between scenarios, so `fullyParallel` is on. The expected totals are computed from the prices the test reads in the catalogue, in integer cents, so there are no hardcoded prices and no float rounding errors.
 - **problem_user (known defect):** it is the same Scenario Outline, with a second Examples block tagged `@fail` (playwright-bdd maps that tag to `test.fail()`) and a comment that explains the defect. The report shows it as an expected failure, so it doesn't hide other regressions and the suite stays green. If the bug is fixed, the test "unexpectedly passes" and turns red, which forces someone to remove the marker. I didn't use `test.skip`, because a skipped test runs nothing and would never tell us the bug was fixed (or got worse).
 - **Non-persisting POST:** jsonplaceholder returns `201` and a new id (101), but it stores nothing, so `GET /posts/101` returns `404`. The test checks the create contract in full (status, schema, payload echoed back). For the read-back step it asserts the observed `404`. The feature file has a comment with the real assertion (`200` + same fields) and the tag `@service-limitation`. A separate scenario proves the read path works on an existing post. Asserting `200` on the read-back would only test our assumptions, not the service.
@@ -72,7 +72,7 @@ src/
 ## Assumptions
 
 - Saucedemo charges 8% tax on the item total, rounded to cents (this matches the values the app displays).
-- "Two items" means the first two products in the default catalogue order. Which items doesn't matter for the totals check.
+- The two items are Sauce Labs Backpack and Sauce Labs Fleece Jacket, named in the feature file. Their prices are not hardcoded: the test reads them from the catalogue.
 - The saucedemo credentials are public demo values, so committing them in `.env.example` is acceptable. In a real project they would come only from CI secrets.
 - For problem_user, the expected behaviour is the same as for standard_user, so any deviation counts as the known defect.
 - Postman: the user in request 1 is picked at random (and logged), because every jsonplaceholder user has posts. `missingPostId` is `999999`, well above the 100 posts that exist.

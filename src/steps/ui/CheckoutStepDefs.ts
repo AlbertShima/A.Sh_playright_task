@@ -1,24 +1,27 @@
 import { expect } from "@playwright/test";
-import { env } from "../../config/env";
+import { env, sauceUserByName } from "../../config/env";
 import { buildCustomer } from "../../data/factories";
 import { Then, When } from "../../fixtures";
+import { loadSavedSession } from "../../pages/Session";
 import { sumCents } from "../../utils/money";
 
 const byValue = (a: number, b: number): number => a - b;
 
-When("Step {string} : I open the inventory page", async ({ inventoryPage }, _step: string) => {
+When("Step {string} : I go to application", async ({ loginPage }, _step: string) => {
+  await loginPage.open();
+});
+
+When("Step {string} : I login : as {string} user", async ({ context, inventoryPage }, _step: string, username: string) => {
+  // Uses the session saved once by the setup project, so no credentials are typed in the scenario.
+  await loadSavedSession(context, sauceUserByName(username));
   await inventoryPage.open();
 });
 
-When(
-  "Step {string} : I add the first {int} products to the cart",
-  async ({ inventoryPage, ctx }, _step: string, count: number) => {
-    // Remember name + catalogue price: the expected totals are calculated from these, not hardcoded.
-    ctx.products = (await inventoryPage.products()).slice(0, count);
-    expect(ctx.products, `the catalogue should have at least ${count} products`).toHaveLength(count);
-    for (const product of ctx.products) await inventoryPage.addToCart(product.name);
-  },
-);
+When("Step {string} : Add product {string} to the cart", async ({ inventoryPage, ctx }, _step: string, name: string) => {
+  // Remember the catalogue price: the expected totals are calculated from it, not hardcoded.
+  ctx.products.push(await inventoryPage.product(name));
+  await inventoryPage.addToCart(name);
+});
 
 Then("Step {string} : The cart badge shows {string}", async ({ inventoryPage }, _step: string, count: string) => {
   await expect(inventoryPage.cartBadge).toHaveText(count);

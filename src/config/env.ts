@@ -38,3 +38,10 @@ export type SauceUser = keyof typeof env.sauce.users;
 
 /** Where the setup project stores the logged-in browser state of each user. */
 export const authFile = (user: SauceUser): string => path.resolve(process.cwd(), ".auth", `${user}.json`);
+
+/** "problem_user" (as written in a feature file) -> "problem" (the config key). */
+export function sauceUserByName(username: string): SauceUser {
+  const entry = Object.entries(env.sauce.users).find(([, name]) => name === username);
+  if (!entry) throw new Error(`Unknown user "${username}". Configured: ${Object.values(env.sauce.users).join(", ")}`);
+  return entry[0] as SauceUser;
+}

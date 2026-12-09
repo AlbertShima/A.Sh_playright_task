@@ -3,7 +3,7 @@ import { createBdd, test as base } from "playwright-bdd";
 import type { ApiResponse, NewPost, Post } from "../api/models";
 import { PostsClient } from "../api/PostsClient";
 import { UsersClient } from "../api/UsersClient";
-import { authFile, env, type SauceUser } from "../config/env";
+import { env } from "../config/env";
 import { CartPage } from "../pages/CartPage";
 import { CheckoutInfoPage } from "../pages/CheckoutInfoPage";
 import { CheckoutOverviewPage } from "../pages/CheckoutOverviewPage";
@@ -19,8 +19,6 @@ export interface ScenarioContext {
 }
 
 type Fixtures = {
-  /** Which saucedemo user the scenario runs as, chosen by tag: @problem_user, otherwise standard. */
-  sauceUser: SauceUser;
   ctx: ScenarioContext;
 
   loginPage: LoginPage;
@@ -35,15 +33,6 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  sauceUser: async ({ $tags }, use) => {
-    await use($tags.includes("@problem_user") ? "problem" : "standard");
-  },
-
-  // Every UI scenario starts already logged in, from the state saved by tests/setup/auth.setup.ts
-  storageState: async ({ sauceUser }, use) => {
-    await use(authFile(sauceUser));
-  },
-
   // biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures need the object pattern
   ctx: async ({}, use) => {
     await use({ products: [] });

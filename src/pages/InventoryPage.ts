@@ -20,7 +20,7 @@ export class InventoryPage {
     this.cartBadge = page.locator('[data-test="shopping-cart-badge"]');
   }
 
-  /** The session comes from storageState, so we can open the page directly. */
+  /** Opens the catalogue directly (the user must already be logged in). */
   async open(): Promise<void> {
     await this.page.goto("/inventory.html");
     await this.items.first().waitFor();
@@ -36,6 +36,12 @@ export class InventoryPage {
       });
     }
     return products;
+  }
+
+  /** Name + price as shown in the catalogue for one product. */
+  async product(productName: string): Promise<Product> {
+    const price = parseMoney(await this.item(productName).locator(ITEM_PRICE).innerText());
+    return { name: productName, price };
   }
 
   async addToCart(productName: string): Promise<void> {
