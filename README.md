@@ -1,16 +1,20 @@
 # QA Automation Test Task: Playwright + TypeScript + Cucumber (playwright-bdd)
 
-| Part | Where |
+| Part | Folder |
 |---|---|
-| 1. Automation framework (UI: saucedemo, API: jsonplaceholder) | `tests/features/` (Gherkin), `src/` |
-| 2. Postman collection + environment | `postman/` |
-| 3. SQL queries | `sql/queries.sql` |
+| 1. Automation framework (UI: saucedemo, API: jsonplaceholder) | [`Task_1/`](Task_1): Playwright project (`tests/features/` Gherkin, `src/`) |
+| 2. Postman collection + environment | [`Task_2/postman/`](Task_2/postman) |
+| 3. SQL queries | [`Task_3/sql/queries.sql`](Task_3/sql/queries.sql) |
+
+Each part is in its own folder so the three deliverables are easy to find and review separately.
+All Part 1 commands below are run **inside `Task_1/`**.
 
 ## Install and run
 
 Requires Node.js 20 or 22 (LTS). The commands work in bash, cmd and PowerShell. Arguments after `--` go to `playwright test`.
 
 ```bash
+cd Task_1
 npm install
 npx playwright install chromium
 
@@ -26,35 +30,38 @@ npm run test:debug                          # Playwright UI mode
 `npx bddgen` turns the `.feature` files into Playwright tests in `.features-gen/` (git-ignored). The npm scripts run it for you.
 Run it again after you change a `.feature` file.
 
-Configuration comes from environment variables. Defaults are in `.env.example`.
+Configuration comes from environment variables. Defaults are in `Task_1/.env.example`.
 To override them, copy it to `.env` (git-ignored) or set real env vars (e.g. CI secrets), which take priority.
 
 ## Report
 
 ```bash
-npx playwright show-report      # opens playwright-report/index.html
+npx playwright show-report      # inside Task_1: opens playwright-report/index.html
 ```
 
 In CI (GitHub Actions, `.github/workflows/playwright.yml`) the HTML report is uploaded as the `playwright-report` artifact.
 
-Postman: import both files from `postman/`, select the "JSONPlaceholder" environment and run the collection,
-or from the command line: `npm run postman` (uses newman).
+Postman: import both files from `Task_2/postman/`, select the "JSONPlaceholder" environment and run the collection,
+or from the command line (inside `Task_1/`): `npm run postman` (uses newman).
 
 ## Structure
 
 ```
-tests/
-  features/ui/*.feature    Gherkin scenarios (steps written as: Step "1.1" : ...)
-  features/api/*.feature
-  setup/auth.setup.ts      "setup" project: logs in once per user, saves storageState to .auth/
-src/
-  steps/ui, steps/api      step definitions: thin, they only call page objects / API clients
-  pages/                   page objects: all selectors live here
-  api/                     typed API clients (BaseClient -> UsersClient, PostsClient), models, JSON schemas, ajv validator
-  fixtures/index.ts        custom test: wires page objects, API clients and per-scenario context; exports Given/When/Then
-  config/env.ts            base URLs, credentials, tax rate from env vars
-  data/factories.ts        test data builders (customer, post)
-  utils/money.ts           price parsing, money in integer cents
+Task_1/                       Part 1: Playwright + Cucumber project (package.json, playwright.config.ts)
+  tests/
+    features/ui/*.feature    Gherkin scenarios (steps written as: Step "1.1" : ...)
+    features/api/*.feature
+    setup/auth.setup.ts      "setup" project: logs in once per user, saves storageState to .auth/
+  src/
+    steps/ui, steps/api      step definitions: thin, they only call page objects / API clients
+    pages/                   page objects: all selectors live here
+    api/                     typed API clients (BaseClient -> UsersClient, PostsClient), models, JSON schemas, ajv validator
+    fixtures/index.ts        custom test: wires page objects, API clients and per-scenario context; exports Given/When/Then
+    config/env.ts            base URLs, credentials, tax rate from env vars
+    data/factories.ts        test data builders (customer, post)
+    utils/money.ts           price parsing, money in integer cents
+Task_2/postman/               Part 2: Postman collection + environment
+Task_3/sql/queries.sql        Part 3: SQL
 ```
 
 ## Design decisions

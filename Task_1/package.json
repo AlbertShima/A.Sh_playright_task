@@ -13,7 +13,7 @@
     "test:headed": "bddgen && playwright test --headed",
     "test:debug": "bddgen && playwright test --ui",
     "report": "playwright show-report",
-    "postman": "npx newman run postman/jsonplaceholder.postman_collection.json -e postman/jsonplaceholder.postman_environment.json",
+    "postman": "npx newman run ../Task_2/postman/jsonplaceholder.postman_collection.json -e ../Task_2/postman/jsonplaceholder.postman_environment.json",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
